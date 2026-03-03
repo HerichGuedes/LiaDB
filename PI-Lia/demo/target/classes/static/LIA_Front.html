@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Lia DB - Sistema de Doações</title>
+  <style>
+    /*  Reset básico  */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html,body { height: 100%; }
+    body {
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 18px; /* foco em legibilidade para idosos */
+      line-height: 1.5;
+      background: #f5f7f6;
+      color: #1f2937;
+      -webkit-font-smoothing:antialiased;
+    }
+
+    /*  Container principal  */
+    .wrap { max-width: 1200px; margin: 28px auto; padding: 18px; }
+
+    /*  Header  */
+    .header {
+      background: #e8f5e9;
+      border-bottom: 3px solid #4caf50;
+      padding: 18px 20px;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(16,24,40,0.06);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    .logo-emoji { font-size: 44px; }
+    .logo-text { font-size: 40px; font-weight: 700; color: #2e7d32; }
+    .subtitle { margin-top: 8px; font-size: 18px; color: #2f3b36; }
+
+    /*  Navegação (tabs)  */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin: 18px 0;
+      flex-wrap: wrap;
+    }
+    .tab {
+      background: #dcedc8;
+      border: 2px solid #a5d6a7;
+      padding: 12px 18px;
+      border-radius: 10px 10px 0 0;
+      font-weight: 700;
+      font-size: 20px;
+      cursor: pointer;
+      transition: transform .15s, background .15s;
+    }
+    .tab:hover { transform: translateY(-3px); }
+    .tab.active {
+      background:#4caf50; color:#fff; box-shadow: 0 6px 18px rgba(34,197,94,0.18);
+      transform: translateY(-1px);
+    }
+
+    /*  Card (conteúdo)  */
+    .card {
+      background: #fff;
+      padding: 22px;
+      border-radius: 12px;
+      box-shadow: 0 6px 24px rgba(16,24,40,0.06);
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      color: #2e7d32;
+      font-size: 28px;
+      margin-bottom: 12px;
+      border-bottom: 3px solid #4caf50;
+      padding-bottom: 10px;
+    }
+
+    /*  Doações - seletor de tipo  */
+    .tipo-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .tipo-btn {
+      padding: 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 18px;
+      text-align: center;
+      cursor: pointer;
+      border: 2px solid rgba(0,0,0,0.06);
+      transition: transform .12s, box-shadow .12s, border-color .12s;
+      user-select: none;
+    }
+    .tipo-btn:hover { transform: translateY(-3px); }
+    .tipo-selected { box-shadow: 0 8px 30px rgba(0,0,0,0.08); transform: scale(1.02); border-color: rgba(0,0,0,0.12); }
+
+    .tipo-1 { background:#FFEDD5; color:#7C2D12; }    /* Refeição - tom quente */
+    .tipo-2 { background:#DBEAFE; color:#1E40AF; }    /* Cesta básica - azul */
+    .tipo-3 { background:#F3E8FF; color:#6B21A8; }    /* Brinquedos - roxo */
+    .tipo-4 { background:#E6EEF1; color:#0F172A; }    /* Outros - neutro */
+
+    /*  Inputs e botões  */
+    label { display:block; font-weight:700; color:#22543d; margin-bottom:8px; font-size:20px; }
+    .input, textarea, select {
+      width:100%;
+      padding:14px 12px;
+      font-size:18px;
+      border-radius:8px;
+      border:2px solid #c7e6cf;
+      margin-bottom:12px;
+      outline:none;
+    }
+    .input:focus, textarea:focus { border-color:#4caf50; box-shadow:0 6px 18px rgba(76,175,80,0.08); }
+
+    .actions { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:12px; }
+    .btn {
+      padding:14px 22px;
+      font-weight:800;
+      font-size:18px;
+      border-radius:10px;
+      cursor:pointer;
+      border:none;
+      min-width:180px;
+      display:inline-flex; align-items:center; justify-content:center; gap:10px;
+    }
+    .btn-insert { background:#7ED957; color:#0b2f0b; }
+    .btn-consult { background:#2f8f3f; color:#fff; }
+    .btn-alter { background:#f59e0b; color:#fff; }
+    .btn-delete { background:#ef4444; color:#fff; }
+
+    /*  Contador visual  */
+    .counter {
+      text-align:center;
+      padding:22px;
+      border-radius:12px;
+      color:#fff;
+      margin-bottom:16px;
+    }
+    .counter .label { font-size:20px; opacity:0.95; }
+    .counter .value { font-size:56px; font-weight:800; margin-top:6px; }
+
+    .counter-today { background: linear-gradient(135deg,#06b6d4 0%,#7c3aed 100%); box-shadow:0 20px 40px rgba(124,58,237,0.12); }
+
+    /*  Histórico e listagens  */
+    .history-list { margin-top:12px; }
+    .history-item {
+      padding:12px;
+      border-radius:8px;
+      border:1px solid #e6eef1;
+      margin-bottom:10px;
+      display:flex; justify-content:space-between; gap:12px; align-items:center;
+    }
+    .small { font-size:15px; color:#374151; }
+    .tag { padding:6px 10px; border-radius:999px; font-weight:700; font-size:14px; }
+
+    /*  Relatórios - cards  */
+    .grid-3 {
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:12px;
+      margin-top:12px;
+    }
+    .stat-card { padding:16px; border-radius:12px; background:linear-gradient(135deg,#fef3c7 0%,#fde68a 100%); }
+    .stat-card h4 { font-size:18px; font-weight:800; margin-bottom:6px; }
+    .stat-big { font-size:36px; font-weight:800; color:#0b3b2f; }
+
+    /*  Mensagem de feedback  */
+    .msg { padding:12px 16px; border-radius:8px; margin-bottom:14px; font-weight:700; }
+    .msg.success { background:#dcfce7; color:#14532d; border:2px solid #86efac; }
+    .msg.error { background:#fee2e2; color:#7f1d1d; border:2px solid #fca5a5; }
+
+    /* s Responsivo  */
+    @media (max-width: 900px) {
+      .tipo-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: 1fr; }
+      .logo-text { font-size:32px; }
+      .logo-emoji { font-size:36px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Cabeçalho: nome do sistema e um subtítulo simples para orientar o usuário -->
+    <header class="header">
+      <div class="logo">
+        <div class="logo-emoji">🏥</div>
+        <div class="logo-text">Lia DB</div>
+      </div>
+      <div class="subtitle">Sistema de Gerenciamento de Doações — simples, claro e direto</div>
+    </header>
+
+    <!-- Navegação por abas: cada botão mostra uma seção diferente. projetado para ser acessível. -->
+    <nav class="tabs" role="tablist" aria-label="Seções do sistema">
+      <button class="tab active" data-target="doacoes" role="tab">📦 Doações</button>
+      <button class="tab" data-target="beneficiarios" role="tab">👥 Beneficiários</button>
+      <button class="tab" data-target="tipos" role="tab">🏷️ Tipos de Doação</button>
+      <button class="tab" data-target="relatorios" role="tab">📊 Relatórios</button>
+    </nav>
+
+    <!--  Conteúdo: Doações  -->
+    <section id="doacoes" class="card" aria-labelledby="Doacoes">
+      <div class="counter counter-today" aria-live="polite">
+        <div class="label">DOAÇÕES REALIZADAS HOJE</div>
+        <div id="doacoesHojeValue" class="value">0</div>
+      </div>
+
+      <h2>Gerenciar Doações</h2>
+
+      <!-- Mensagens (usadas para avisar se deu certo ou não). Aqui guardamos apenas um lugar na UI para mostrar feedback. -->
+      <div id="msgDoacoes" style="display:none" class="msg"></div>
+
+      <!-- Seletor visual de tipo — dá feedback claro para quem está na mesa de entrega -->
+      <label>Tipo da Doação <span style="color:#c53030">*</span></label>
+      <div class="tipo-grid" role="group" aria-label="Tipos de doação">
+        <div class="tipo-btn tipo-1" data-id="1" role="button" tabindex="0">🍽️ Refeição</div>
+        <div class="tipo-btn tipo-2" data-id="2" role="button" tabindex="0">🛒 Cesta Básica</div>
+        <div class="tipo-btn tipo-3" data-id="3" role="button" tabindex="0">🎁 Brinquedos</div>
+        <div class="tipo-btn tipo-4" data-id="4" role="button" tabindex="0">📦 Outros</div>
+      </div>
+
+      <!-- RG do beneficiário: é o identificador que usamos (simples e rápido) -->
+      <label for="rgDoacao">RG do Beneficiário <span style="color:#c53030">*</span></label>
+      <input id="rgDoacao" class="input" placeholder="00.000.000-0" maxlength="14" />
+
+      <!-- Botões de ação — ações principais do fluxo de doação -->
+      <div class="actions">
+        <button id="btnInserirDoacao" class="btn btn-insert">Inserir Doação</button>
+        <button id="btnConsultarDoacao" class="btn btn-consult">Consultar</button>
+        <button id="btnAlterarDoacao" class="btn btn-alter">Alterar (tipo apenas)</button>
+        <button id="btnExcluirDoacao" class="btn btn-delete">Excluir</button>
+      </div>
+
+      <!-- Histórico / Resultado da consulta: aparece quando buscamos por RG -->
+      <div id="resultadoDoacao" style="margin-top:16px; display:none;">
+        <div class="card" style="background:#f8fafc;">
+          <h3 style="color:#0f172a">Histórico do Beneficiário</h3>
+          <div id="histResumo" class="small"></div>
+          <div id="histPorTipo" style="margin-top:8px;"></div>
+          <div id="histLista" class="history-list" style="margin-top:10px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!--  Conteúdo: Beneficiários  -->
+    <section id="beneficiarios" class="card" style="display:none;">
+      <h2>Cadastro de Beneficiários</h2>
+
+      <div id="msgBenef" style="display:none;" class="msg"></div>
+
+      <label for="rgBenef">RG <span style="color:#c53030">*</span></label>
+      <input id="rgBenef" class="input" placeholder="00.000.000-0" maxlength="14" />
+
+      <label for="nomeBenef">Nome Completo <span style="color:#c53030">*</span></label>
+      <input id="nomeBenef" class="input" placeholder="Nome completo" />
+
+      <label for="cpfBenef">CPF <span style="color:#c53030">*</span></label>
+      <input id="cpfBenef" class="input" placeholder="000.000.000-00" maxlength="14" />
+
+      <label for="dataNascBenef">Data de Nascimento</label>
+      <input id="dataNascBenef" type="date" class="input" />
+
+      <label for="nomeRetiradaBenef">Nome na Retirada</label>
+      <input id="nomeRetiradaBenef" class="input" placeholder="Nome para retirada" />
+
+      <label class="small" style="margin-top:6px; font-weight:800; color:#22543d;">Situação Residencial</label>
+      <div style="display:flex; gap:12px; align-items:center; margin-bottom:10px;">
+        <label><input type="radio" name="res" value="com" checked /> Com residência</label>
+        <label><input type="radio" name="res" value="sem" /> Sem residência</label>
+      </div>
+
+      <!-- Endereço: agrupado para quando houver residência -->
+      <div id="enderecoFields" style="background:#f8fafc; padding:12px; border-radius:8px; border:1px solid #e6eef1;">
+        <label for="cepBenef">CEP</label>
+        <input id="cepBenef" class="input" placeholder="00000-000" maxlength="9" />
+
+        <label for="bairroBenef">Bairro</label>
+        <input id="bairroBenef" class="input" placeholder="Bairro" />
+
+        <label for="ruaBenef">Rua</label>
+        <input id="ruaBenef" class="input" placeholder="Rua" />
+
+        <label for="numeroBenef">Número</label>
+        <input id="numeroBenef" class="input" placeholder="Número" />
+
+        <label for="complementoBenef">Complemento (opcional)</label>
+        <input id="complementoBenef" class="input" placeholder="Apto, ponto de referência" />
+      </div>
+
+      <label style="margin-top:10px; font-weight:800; color:#22543d;">Situação Telefone</label>
+      <div style="display:flex; gap:12px; align-items:center; margin-bottom:10px;">
+        <label><input type="radio" name="tel" value="com" checked /> Com telefone</label>
+        <label><input type="radio" name="tel" value="sem" /> Sem telefone</label>
+      </div>
+
+      <div id="telefoneField" style="margin-bottom:8px;">
+        <label for="telefoneBenef">Telefone</label>
+        <input id="telefoneBenef" class="input" placeholder="(00) 00000-0000" maxlength="15" />
+      </div>
+
+      <div class="actions" style="margin-top:10px;">
+        <button id="btnInserirBenef" class="btn btn-insert">Inserir</button>
+        <button id="btnConsultarBenef" class="btn btn-consult">Consultar</button>
+        <button id="btnAlterarBenef" class="btn btn-alter">Alterar</button>
+        <button id="btnExcluirBenef" class="btn btn-delete">Excluir</button>
+      </div>
+    </section>
+
+    <!--  Conteúdo: Tipos de Doação  -->
+    <section id="tipos" class="card" style="display:none;">
+      <h2>Tipos de Doação Cadastrados</h2>
+
+      <div id="listaTipos" style="display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:10px;"></div>
+
+      <div style="margin-top:14px; background:#eff6ff; padding:12px; border-radius:10px; border:1px solid #c7e9ff;">
+        <h3 style="margin-bottom:8px;">Adicionar / Alterar Tipo</h3>
+        <label for="tipoNome">Nome do Tipo</label>
+        <input id="tipoNome" class="input" placeholder="Ex: Produtos da horta" />
+        <label for="tipoDesc">Descrição</label>
+        <textarea id="tipoDesc" class="input" rows="3" placeholder="Descrição do tipo"></textarea>
+        <div class="actions">
+          <button id="btnAddTipo" class="btn btn-insert">Inserir Novo Tipo</button>
+          <button id="btnSaveTipo" class="btn btn-consult">Salvar Alteração</button>
+        </div>
+      </div>
+    </section>
+
+    <!--  Conteúdo: Relatórios  -->
+    <section id="relatorios" class="card" style="display:none;">
+      <h2>Relatórios e Estatísticas</h2>
+
+      <div id="msgRel" style="display:none" class="msg"></div>
+
+      <!-- Consulta por RG -->
+      <div style="margin-top:8px;">
+        <label for="rgRel">Consultar por RG</label>
+        <input id="rgRel" class="input" placeholder="00.000.000-0" />
+        <div class="actions">
+          <button id="btnRelRg" class="btn btn-consult">Consultar RG</button>
+        </div>
+        <div id="relRgResult" style="margin-top:12px; display:none;"></div>
+      </div>
+
+      <!-- Relatório geral -->
+      <div style="margin-top:14px;">
+        <div class="actions">
+          <button id="btnRelGeral" class="btn btn-insert">Gerar Relatório Geral</button>
+          <button id="btnExport" class="btn btn-consult">Exportar (JSON)</button>
+        </div>
+
+        <div id="relGeralCards" style="margin-top:12px; display:none;">
+          <div class="grid-3">
+            <div class="stat-card">
+              <h4>Total de Doações (Hoje)</h4>
+              <div id="statHoje" class="stat-big">0</div>
+            </div>
+            <div class="stat-card">
+              <h4>Total do Mês</h4>
+              <div id="statMes" class="stat-big">0</div>
+            </div>
+            <div class="stat-card">
+              <h4>Total do Ano</h4>
+              <div id="statAno" class="stat-big">0</div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <h4>Por Tipo</h4>
+            <div id="statPorTipo" style="margin-top:8px;"></div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <h4>Residência</h4>
+            <div id="statResidencia" style="margin-top:8px;"></div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <h4>Total de Beneficiários Cadastrados</h4>
+            <div id="statBenefTotal" class="stat-big">0</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /***************************************************
+     * LIA DB - Frontend single-file (HTML + CSS + JS)
+     ***************************************************/
+
+    /*  utilitários (funções pequenas que usamos várias vezes)  */
+    // $ e $$ são atalhos para buscar elementos no DOM — deixa o código menor e mais legível.
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+    // Formata uma data em ISO (apenas a parte YYYY-MM-DD). Útil para mostrar datas consistentes.
+    function formatDateIso(d) {
+      const dt = new Date(d);
+      if (isNaN(dt)) return '';
+      return dt.toISOString().slice(0,10);
+    }
+
+    // Pega a data de hoje em ISO.
+    function todayIso() {
+      return new Date().toISOString().slice(0,10);
+    }
+
+    /*  armazenamento (pequena camada para o localStorage)  */
+    // readStore: tenta ler uma chave no localStorage. Se der erro (por exemplo dados corrompidos), devolve um fallback.
+    function readStore(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        console.error('readStore', e);
+        return fallback;
+      }
+    }
+
+    // writeStore: grava um objeto no localStorage como JSON.
+    function writeStore(key, data) {
+      localStorage.setItem(key, JSON.stringify(data));
+    }
+
+    /*  dados iniciais (preenche com valores padrão se estiver vazio)  */
+    let tipos = readStore('lia_tipos', null);
+    if (!tipos) {
+      tipos = [
+        { id:1, nome:'Refeição', desc:'Refeições prontas, marmitas' },
+        { id:2, nome:'Cesta Básica', desc:'Alimentos não perecíveis e higiene' },
+        { id:3, nome:'Produtos da horta', desc:'Frutas, verduras e legumes' },
+        { id:4, nome:'Brinquedos', desc:'Brinquedos e materiais educativos' }
+      ];
+      writeStore('lia_tipos', tipos);
+    }
+
+    // beneficiarios é a lista de pessoas cadastradas.
+    let beneficiarios = readStore('lia_beneficiarios', []);
+    // se estiver vazio, criamos um exemplo para facilitar testes locais.
+    if (!beneficiarios.length) {
+      beneficiarios = [
+        { rg:'12.345.678-9', nome:'João da Silva', cpf:'000.000.000-00', dataNasc:'1965-03-12', nomeRetirada:'João', situacaoRes:'com', endereco:{cep:'00000-000',bairro:'Centro',rua:'Rua A',numero:'10',complemento:''}, telefone:'(11) 99999-0000', situacaoTel:'com' }
+      ];
+      writeStore('lia_beneficiarios', beneficiarios);
+    }
+
+    // doacoes é a lista de retiradas. cada registro tem id, rg, tipoId e data.
+    let doacoes = readStore('lia_doacoes', []);
+    if (!doacoes.length) {
+      // registros iniciais só para mostrar funcionamento
+      doacoes = [
+        { id: genId(), rg:'12.345.678-9', tipoId:1, data: todayIso() },
+        { id: genId(), rg:'12.345.678-9', tipoId:2, data: todayIso() }
+      ];
+      writeStore('lia_doacoes', doacoes);
+    }
+
+    /*  helpers (pequenas funções de apoio)  */
+    // gera um id simples para doações (funciona localmente; no backend o ID viria do banco)
+    function genId() { return 'd' + Date.now().toString(36) + Math.floor(Math.random()*1000).toString(36); }
+
+    function findBenefByRg(rg) {
+      return beneficiarios.find(b => b.rg === rg);
+    }
+
+    function countDonationsOnDate(dateIso) {
+      return doacoes.filter(d => d.data === dateIso).length;
+    }
+
+    function typeNameById(id) {
+      const t = tipos.find(x => x.id === Number(id));
+      return t ? t.nome : 'Desconhecido';
+    }
+
+    /*  UI: Tabs (troca de seções)  */
+    $$('.tab').forEach(btn => {
+      btn.addEventListener('click', (ev) => {
+        $$('.tab').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.getAttribute('data-target');
+        ['doacoes','beneficiarios','tipos','relatorios'].forEach(id => {
+          document.getElementById(id).style.display = (id === target) ? 'block' : 'none';
+        });
+      });
+    });
+
+    /*  Inicializar tipos na tela de Tipos (render simples)  */
+    function renderTipoList() {
+      const container = $('#listaTipos');
+      container.innerHTML = '';
+      tipos.forEach(t => {
+        const box = document.createElement('div');
+        box.style.background = '#f0fdf4';
+        box.style.padding = '12px';
+        box.style.borderRadius = '10px';
+        box.style.border = '1px solid #dcfce7';
+        box.innerHTML = `<div style="display:flex; gap:10px; align-items:center; justify-content:space-between;">
+          <div>
+            <div style="font-weight:800; font-size:18px">Tipo ${t.id}: ${t.nome}</div>
+            <div style="font-size:15px; color:#374151; margin-top:6px">${t.desc || ''}</div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button data-id="${t.id}" class="btn btn-consult small-edit">Editar</button>
+            <button data-id="${t.id}" class="btn btn-delete small-del">Excluir</button>
+          </div>
+        </div>`;
+        container.appendChild(box);
+      });
+
+      // eventos dos botões pequenos: editar / excluir
+      $$('.small-edit').forEach(b => b.addEventListener('click', (e)=>{
+        const id = Number(e.currentTarget.getAttribute('data-id'));
+        const t = tipos.find(x=>x.id===id);
+        if (!t) return;
+        $('#tipoNome').value = t.nome;
+        $('#tipoDesc').value = t.desc || '';
+        $('#btnSaveTipo').setAttribute('data-edit-id', id);
+      }));
+      $$('.small-del').forEach(b => b.addEventListener('click', (e)=>{
+        const id = Number(e.currentTarget.getAttribute('data-id'));
+        if (!confirm('Deseja realmente remover este tipo de doação?')) return;
+        tipos = tipos.filter(x=>x.id!==id);
+        writeStore('lia_tipos', tipos);
+        renderTipoList();
+        showMsg($('#msgRel'), 'Tipo removido com sucesso', 'success');
+      }));
+    }
+
+    /*  Seleção de tipo na tela Doações (com suporte teclado)  */
+    let selectedTipoId = null;
+    $$('.tipo-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        $$('.tipo-btn').forEach(b => b.classList.remove('tipo-selected'));
+        btn.classList.add('tipo-selected');
+        selectedTipoId = Number(btn.getAttribute('data-id'));
+      });
+      // permitir seleção por teclado (Enter ou espaço)
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); btn.click(); }
+      });
+    });
+
+    /*  Mensagens (feedback)  */
+    function showMsg(el, text, type='success') {
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'msg ' + (type === 'success' ? 'success' : 'error');
+      el.style.display = 'block';
+      setTimeout(()=> { el.style.display = 'none'; }, 4000);
+    }
+
+    /*  Doações: Inserir (salva localmente por enquanto)  */
+    $('#btnInserirDoacao').addEventListener('click', () => {
+      const rg = $('#rgDoacao').value.trim();
+      if (!selectedTipoId) { showMsg($('#msgDoacoes'),'Selecione o tipo de doação','error'); return; }
+      if (!rg) { showMsg($('#msgDoacoes'),'Informe o RG do beneficiário','error'); return; }
+
+      // criar doação (hoje)
+      const nova = { id: genId(), rg: rg, tipoId: selectedTipoId, data: todayIso() };
+      doacoes.push(nova);
+      writeStore('lia_doacoes', doacoes);
+
+      // atualizar contador visual
+      updateCounters();
+
+      showMsg($('#msgDoacoes'),'Doação registrada com sucesso','success');
+      // reset
+      $('#rgDoacao').value = '';
+      $$('.tipo-btn').forEach(b => b.classList.remove('tipo-selected'));
+      selectedTipoId = null;
+    });
+
+    /*  Doações: Consultar por RG (histórico)  */
+    $('#btnConsultarDoacao').addEventListener('click', ()=>{
+      const rg = $('#rgDoacao').value.trim();
+      if (!rg) { showMsg($('#msgDoacoes'),'Informe o RG para consultar','error'); return; }
+      const registros = doacoes.filter(d => d.rg === rg).sort((a,b)=> b.data.localeCompare(a.data));
+      const resumo = {
+        total: registros.length,
+        porTipo: {}
+      };
+      tipos.forEach(t => resumo.porTipo[t.nome] = 0);
+      registros.forEach(r => {
+        const nome = typeNameById(r.tipoId);
+        resumo.porTipo[nome] = (resumo.porTipo[nome] || 0) + 1;
+      });
+
+      // render
+      $('#resultadoDoacao').style.display = 'block';
+      $('#histResumo').innerHTML = `<strong>Total de retiradas:</strong> ${resumo.total} — <span class="small">RG: ${rg}</span>`;
+      // por tipo
+      let porTipoHtml = '<div style="display:flex; gap:12px; flex-wrap:wrap;">';
+      for (const k in resumo.porTipo) {
+        porTipoHtml += `<div class="tag" style="background:#e6f4ea; color:#14532d; padding:6px 10px; border-radius:999px;">${k}: ${resumo.porTipo[k]}</div>`;
+      }
+      porTipoHtml += '</div>';
+      $('#histPorTipo').innerHTML = porTipoHtml;
+
+      // lista de eventos
+      const list = $('#histLista');
+      list.innerHTML = '';
+      if (!registros.length) {
+        list.innerHTML = `<div class="small">Nenhuma doação encontrada para este RG.</div>`;
+      } else {
+        registros.forEach(r => {
+          const div = document.createElement('div');
+          div.className = 'history-item';
+          div.innerHTML = `<div>
+              <div style="font-weight:800">${formatDateIso(r.data)}</div>
+              <div class="small">${typeNameById(r.tipoId)}</div>
+            </div>
+            <div class="small">ID: ${r.id}</div>`;
+          list.appendChild(div);
+        });
+      }
+
+      showMsg($('#msgDoacoes'),'Histórico carregado','success');
+    });
+
+    /*  Doações: Alterar tipo (apenas o registro do dia mais recente para o RG)  */
+    $('#btnAlterarDoacao').addEventListener('click', ()=>{
+      const rg = $('#rgDoacao').value.trim();
+      if (!rg) { showMsg($('#msgDoacoes'),'Informe o RG para alterar','error'); return; }
+      if (!selectedTipoId) { showMsg($('#msgDoacoes'),'Selecione o novo tipo de doação','error'); return; }
+
+      // localizar doação do dia mais recente (hoje)
+      const hoje = todayIso();
+      const idx = doacoes.findIndex(d => d.rg === rg && d.data === hoje);
+      if (idx === -1) { showMsg($('#msgDoacoes'),'Não há doação hoje para este RG para alterar','error'); return; }
+
+      // alterar tipo apenas
+      doacoes[idx].tipoId = selectedTipoId;
+      writeStore('lia_doacoes', doacoes);
+      showMsg($('#msgDoacoes'),'Tipo da doação alterado (apenas do dia)','success');
+
+      // reset seleção e atualizar histórico
+      $$('.tipo-btn').forEach(b => b.classList.remove('tipo-selected'));
+      selectedTipoId = null;
+      $('#rgDoacao').value = '';
+      $('#resultadoDoacao').style.display = 'none';
+      updateCounters();
+    });
+
+    /* Doações: Excluir (confirmação) */
+    $('#btnExcluirDoacao').addEventListener('click', ()=>{
+      const rg = $('#rgDoacao').value.trim();
+      if (!rg) { showMsg($('#msgDoacoes'),'Informe o RG para excluir','error'); return; }
+
+      if (!confirm('Deseja realmente excluir a doação de hoje desse RG?')) return;
+
+      const hoje = todayIso();
+      // remover todas as doações do dia para esse RG (ou apenas a mais recente? escolhemos remover todas do dia)
+      const beforeLen = doacoes.length;
+      doacoes = doacoes.filter(d => !(d.rg === rg && d.data === hoje));
+      writeStore('lia_doacoes', doacoes);
+
+      if (doacoes.length === beforeLen) {
+        showMsg($('#msgDoacoes'),'Não houve doação hoje para este RG','error');
+      } else {
+        showMsg($('#msgDoacoes'),'Doação(s) do dia excluída(s) com sucesso','success');
+      }
+      $('#rgDoacao').value = '';
+      $('#resultadoDoacao').style.display = 'none';
+      updateCounters();
+    });
+
+    /*Beneficiários: inserir / consultar / alterar / excluir (local)*/
+    $('#btnInserirBenef').addEventListener('click', ()=>{
+      const rg = $('#rgBenef').value.trim();
+      const nome = $('#nomeBenef').value.trim();
+      const cpf = $('#cpfBenef').value.trim();
+      if (!rg || !nome || !cpf) { showMsg($('#msgBenef'),'Preencha RG, Nome e CPF','error'); return; }
+      // checar duplicado por RG
+      if (findBenefByRg(rg)) { showMsg($('#msgBenef'),'RG já cadastrado','error'); return; }
+      const res = document.querySelector('input[name="res"]:checked').value;
+      const telSituation = document.querySelector('input[name="tel"]:checked').value;
+      const novo = {
+        rg, nome, cpf,
+        dataNasc: $('#dataNascBenef').value || '',
+        nomeRetirada: $('#nomeRetiradaBenef').value || '',
+        situacaoRes: res,
+        endereco: {
+          cep: $('#cepBenef').value || '',
+          bairro: $('#bairroBenef').value || '',
+          rua: $('#ruaBenef').value || '',
+          numero: $('#numeroBenef').value || '',
+          complemento: $('#complementoBenef').value || ''
+        },
+        situacaoTel: telSituation,
+        telefone: $('#telefoneBenef').value || ''
+      };
+      beneficiarios.push(novo);
+      writeStore('lia_beneficiarios', beneficiarios);
+      showMsg($('#msgBenef'),'Beneficiário cadastrado','success');
+      updateCounters();
+      // limpar campos
+      ['#rgBenef','#nomeBenef','#cpfBenef','#dataNascBenef','#nomeRetiradaBenef','#cepBenef','#bairroBenef','#ruaBenef','#numeroBenef','#complementoBenef','#telefoneBenef'].forEach(s => { if ($(s)) $(s).value = ''; });
+    });
+
+    $('#btnConsultarBenef').addEventListener('click', ()=>{
+      const rg = $('#rgBenef').value.trim();
+      if (!rg) { showMsg($('#msgBenef'),'Informe o RG para consultar','error'); return; }
+      const b = findBenefByRg(rg);
+      if (!b) { showMsg($('#msgBenef'),'Beneficiário não encontrado','error'); return; }
+      // preencher campos com dados (isso facilita editar)
+      $('#nomeBenef').value = b.nome || '';
+      $('#cpfBenef').value = b.cpf || '';
+      $('#dataNascBenef').value = b.dataNasc || '';
+      $('#nomeRetiradaBenef').value = b.nomeRetirada || '';
+      if (b.situacaoRes === 'com') document.querySelector('input[name="res"][value="com"]').checked = true;
+      else document.querySelector('input[name="res"][value="sem"]').checked = true;
+      $('#cepBenef').value = b.endereco?.cep || '';
+      $('#bairroBenef').value = b.endereco?.bairro || '';
+      $('#ruaBenef').value = b.endereco?.rua || '';
+      $('#numeroBenef').value = b.endereco?.numero || '';
+      $('#complementoBenef').value = b.endereco?.complemento || '';
+      if (b.situacaoTel === 'com') document.querySelector('input[name="tel"][value="com"]').checked = true;
+      else document.querySelector('input[name="tel"][value="sem"]').checked = true;
+      $('#telefoneBenef').value = b.telefone || '';
+      showMsg($('#msgBenef'),'Beneficiário carregado','success');
+    });
+
+    $('#btnAlterarBenef').addEventListener('click', ()=>{
+      const rg = $('#rgBenef').value.trim();
+      if (!rg) { showMsg($('#msgBenef'),'Informe o RG para alterar','error'); return; }
+      const idx = beneficiarios.findIndex(b => b.rg === rg);
+      if (idx === -1) { showMsg($('#msgBenef'),'Beneficiário não encontrado','error'); return; }
+      const res = document.querySelector('input[name="res"]:checked').value;
+      const telSituation = document.querySelector('input[name="tel"]:checked').value;
+      beneficiarios[idx] = {
+        rg,
+        nome: $('#nomeBenef').value.trim(),
+        cpf: $('#cpfBenef').value.trim(),
+        dataNasc: $('#dataNascBenef').value || '',
+        nomeRetirada: $('#nomeRetiradaBenef').value || '',
+        situacaoRes: res,
+        endereco: {
+          cep: $('#cepBenef').value || '',
+          bairro: $('#bairroBenef').value || '',
+          rua: $('#ruaBenef').value || '',
+          numero: $('#numeroBenef').value || '',
+          complemento: $('#complementoBenef').value || ''
+        },
+        situacaoTel: telSituation,
+        telefone: $('#telefoneBenef').value || ''
+      };
+      writeStore('lia_beneficiarios', beneficiarios);
+      showMsg($('#msgBenef'),'Dados do beneficiário atualizados','success');
+      updateCounters();
+    });
+
+    $('#btnExcluirBenef').addEventListener('click', ()=>{
+      const rg = $('#rgBenef').value.trim();
+      if (!rg) { showMsg($('#msgBenef'),'Informe o RG para excluir','error'); return; }
+      if (!confirm('Deseja realmente excluir este beneficiário?')) return;
+      const before = beneficiarios.length;
+      beneficiarios = beneficiarios.filter(b => b.rg !== rg);
+      writeStore('lia_beneficiarios', beneficiarios);
+      if (beneficiarios.length === before) showMsg($('#msgBenef'),'Beneficiário não encontrado','error');
+      else {
+        showMsg($('#msgBenef'),'Beneficiário excluído','success');
+        updateCounters();
+        // limpar campos
+        ['#rgBenef','#nomeBenef','#cpfBenef','#dataNascBenef','#nomeRetiradaBenef','#cepBenef','#bairroBenef','#ruaBenef','#numeroBenef','#complementoBenef','#telefoneBenef'].forEach(s => { if ($(s)) $(s).value = ''; });
+      }
+    });
+
+    /*Tipos: Inserir / Salvar */
+    $('#btnAddTipo').addEventListener('click', ()=>{
+      const nome = $('#tipoNome').value.trim();
+      const desc = $('#tipoDesc').value.trim();
+      if (!nome) { showMsg($('#msgRel'),'Informe o nome do tipo','error'); return; }
+      const novoId = tipos.length ? Math.max(...tipos.map(t=>t.id))+1 : 5;
+      tipos.push({ id:novoId, nome, desc });
+      writeStore('lia_tipos', tipos);
+      renderTipoList();
+      showMsg($('#msgRel'),'Tipo adicionado','success');
+      $('#tipoNome').value = ''; $('#tipoDesc').value = '';
+    });
+
+    $('#btnSaveTipo').addEventListener('click', ()=>{
+      const editId = Number($('#btnSaveTipo').getAttribute('data-edit-id') || 0);
+      if (!editId) { showMsg($('#msgRel'),'Selecione um tipo para editar','error'); return; }
+      const t = tipos.find(x=>x.id===editId);
+      if (!t) { showMsg($('#msgRel'),'Tipo não encontrado','error'); return; }
+      t.nome = $('#tipoNome').value.trim() || t.nome;
+      t.desc = $('#tipoDesc').value.trim() || t.desc;
+      writeStore('lia_tipos', tipos);
+      renderTipoList();
+      $('#btnSaveTipo').removeAttribute('data-edit-id');
+      showMsg($('#msgRel'),'Tipo atualizado','success');
+      $('#tipoNome').value = ''; $('#tipoDesc').value = '';
+    });
+
+    /* Relatórios */
+    $('#btnRelRg').addEventListener('click', ()=>{
+      const rg = $('#rgRel').value.trim();
+      if (!rg) { showMsg($('#msgRel'),'Informe o RG para gerar relatório','error'); return; }
+      const registros = doacoes.filter(d => d.rg === rg);
+      if (!registros.length) { $('#relRgResult').innerHTML = '<div class="small">Nenhuma doação encontrada para esse RG.</div>'; $('#relRgResult').style.display='block'; showMsg($('#msgRel'),'Relatório por RG gerado','success'); return; }
+
+      // cálculo resumo dia / mês / ano
+      const hoje = todayIso();
+      const now = new Date();
+      const mesStr = now.toISOString().slice(0,7); // 'YYYY-MM'
+      const anoStr = now.getFullYear().toString();
+      const resumoDia = registros.filter(r => r.data === hoje).length;
+      const resumoMes = registros.filter(r => r.data.slice(0,7) === mesStr).length;
+      const resumoAno = registros.filter(r => r.data.slice(0,4) === anoStr).length;
+
+      // por tipo
+      const porTipo = {};
+      tipos.forEach(t => porTipo[t.nome] = 0);
+      registros.forEach(r => { porTipo[typeNameById(r.tipoId)] = (porTipo[typeNameById(r.tipoId)]||0) +1; });
+
+      let html = `<div style="padding:10px; border-radius:8px; border:1px solid #e6eef1; background:#fff">
+        <div style="font-weight:800; font-size:18px">Relatório para RG: ${rg}</div>
+        <div style="margin-top:8px" class="small">Dia: ${resumoDia} | Mês: ${resumoMes} | Ano: ${resumoAno}</div>
+        <div style="margin-top:8px"><strong>Por Tipo:</strong>`;
+      for (const k in porTipo) html += `<div class="small">• ${k}: ${porTipo[k]}</div>`;
+      html += `</div></div>`;
+      $('#relRgResult').innerHTML = html;
+      $('#relRgResult').style.display = 'block';
+      showMsg($('#msgRel'),'Relatório por RG gerado','success');
+    });
+
+    $('#btnRelGeral').addEventListener('click', ()=>{
+      // totais: hoje, mês, ano
+      const hoje = todayIso();
+      const now = new Date();
+      const mesStr = now.toISOString().slice(0,7);
+      const anoStr = now.getFullYear().toString();
+
+      const totalHoje = doacoes.filter(d => d.data === hoje).length;
+      const totalMes = doacoes.filter(d => d.data.slice(0,7) === mesStr).length;
+      const totalAno = doacoes.filter(d => d.data.slice(0,4) === anoStr).length;
+
+      const porTipo = {};
+      tipos.forEach(t => porTipo[t.nome] = 0);
+      doacoes.forEach(d => porTipo[typeNameById(d.tipoId)] = (porTipo[typeNameById(d.tipoId)]||0) + 1);
+
+      // residência
+      let comRes = 0, semRes = 0;
+      // iterar beneficiários e cruzar com doações
+      beneficiarios.forEach(b => {
+        const count = doacoes.filter(d => d.rg === b.rg).length;
+        if (count > 0) {
+          if (b.situacaoRes === 'com') comRes += count;
+          else semRes += count;
+        }
+      });
+
+      // preencher cards
+      $('#statHoje').textContent = totalHoje;
+      $('#statMes').textContent = totalMes;
+      $('#statAno').textContent = totalAno;
+
+      // por tipo - render
+      const container = $('#statPorTipo');
+      container.innerHTML = '';
+      for (const k in porTipo) {
+        const div = document.createElement('div');
+        div.className = 'small';
+        div.style.marginBottom = '6px';
+        div.textContent = `${k}: ${porTipo[k]}`;
+        container.appendChild(div);
+      }
+
+      $('#statResidencia').innerHTML = `<div class="small">Com residência: ${comRes}</div><div class="small">Sem residência: ${semRes}</div>`;
+      $('#statBenefTotal').textContent = beneficiarios.length;
+
+      $('#relGeralCards').style.display = 'block';
+      showMsg($('#msgRel'),'Relatório geral gerado','success');
+    });
+
+    $('#btnExport').addEventListener('click', ()=>{
+      const exportData = { tipos, beneficiarios, doacoes };
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'lia_export_'+new Date().toISOString().slice(0,10)+'.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    /* Inicializações e utilitários visuais */
+    function updateCounters() {
+      // atualiza o contador de doações do dia e o total de beneficiários
+      $('#doacoesHojeValue').textContent = countDonationsOnDate(todayIso());
+      $('#statBenefTotal').textContent = beneficiarios.length;
+    }
+
+    // ocultar/mostrar campos de endereço/telefone conforme radio — melhora usabilidade
+    function toggleEnderecoFields() {
+      const res = document.querySelector('input[name="res"]:checked').value;
+      document.getElementById('enderecoFields').style.display = res === 'com' ? 'block' : 'none';
+    }
+    function toggleTelefoneField() {
+      const tel = document.querySelector('input[name="tel"]:checked').value;
+      document.getElementById('telefoneField').style.display = tel === 'com' ? 'block' : 'none';
+    }
+    $$('.tab').forEach(t => t.classList.remove('active')); // garantir estado
+    $$('.tab')[0].classList.add('active');
+
+    // permitir navegação por teclado nas abas
+    $$('.tab').forEach(t=>t.addEventListener('keydown', (e)=>{ if(e.key==='Enter') t.click(); }));
+
+    document.querySelectorAll('input[name="res"]').forEach(r => r.addEventListener('change', toggleEnderecoFields));
+    document.querySelectorAll('input[name="tel"]').forEach(r => r.addEventListener('change', toggleTelefoneField));
+
+    // executar renderizações iniciais
+    renderTipoList();
+    updateCounters();
+    toggleEnderecoFields();
+    toggleTelefoneField();
+
+    // mensagem inicial 
+    // showMsg($('#msgRel'), 'Sistema pronto', 'success');
+
+    /* ===== FIM ===== */
+  </script>
+</body>
+</html>
